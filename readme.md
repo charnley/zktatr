@@ -37,7 +37,7 @@ TUI keys: `enter` or `/` pick tasks with fzf, `r` refresh, `ctrl+d` quit.
 
 ## Note format
 
-Frontmatter fields: `title`, `status` (`open`/`done`), `priority`, `tags`, `depends`
+Frontmatter fields: `title`, `status` (`open`/`done`/`cancel`), `priority`, `tags`, `depends`
 (subtasks).
 
 # References
