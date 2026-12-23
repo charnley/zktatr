@@ -5,6 +5,8 @@
 Task management on top of [zk](https://github.com/zk-org/zk).
 Tasks are zk notes in `<notebook>/tasks` (notebook is in `$ZK_NOTEBOOK_DIR`).
 
+`zk` already indexes all notes, so we can basically create our own filtering, search and UI on top of the local `.sqlite`.
+
 ## Setup
 
 ```sh
@@ -15,16 +17,16 @@ make install-completion   # zsh completion (oh-my-zsh)
 ## Usage
 
 ```sh
-todo                              # TUI with all open tasks
-todo today                        # TUI with tasks due today + overdue
-todo tags                         # tags in use
-todo add Fix the build            # add a task
-todo add Fix the build @tag1 @tag2 ++   # trailing @tags and + priority (each + = 25)
-todo add Fix the build -t tag1 -p 3 -e  # flags; -e opens the editor
-todo add Pay rent -d tomorrow           # due date; default is today
-todo add Plan Q1 -d "next monday"       # GNU date syntax, quote it if it has spaces
+todo # TUI with all open tasks
+todo today # TUI with tasks due today + overdue
+todo tags # tags in use
+todo add Fix the build # add a task
+todo add Fix the build @tag1 @tag2 ++ # trailing @tags and + priority (each + = 25)
+todo add Fix the build -t tag1 -p 3 -e # flags; -e opens the editor
+todo add Pay rent -d tomorrow # due date; default is today
+todo add Plan Q1 -d "next monday" # GNU date syntax, quote it if it has spaces
 todo add Review PR --link https://github.com/org/repo/pull/1   # attach a link
-todo add Review -d "next month"         # also: "+3 days", "friday", 2026-11-20
+todo add Review -d "next month" # also: "+3 days", "friday", 2026-11-20
 ```
 
 New tasks are due today unless you pass `-d`. `todo` and `todo today` sort the same
