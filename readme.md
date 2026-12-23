@@ -2,10 +2,8 @@
 
 ![hero](docs/hero.svg)
 
-Task management on top of [zk](https://github.com/zk-org/zk). Tasks are zk notes in
-`<notebook>/tasks` (notebook is in `$ZK_NOTEBOOK_DIR`).
-
-Needs [uv](https://docs.astral.sh/uv/), zk and [fzf](https://github.com/junegunn/fzf).
+Task management on top of [zk](https://github.com/zk-org/zk).
+Tasks are zk notes in `<notebook>/tasks` (notebook is in `$ZK_NOTEBOOK_DIR`).
 
 ## Setup
 
@@ -37,8 +35,12 @@ TUI keys: `enter` or `/` pick tasks with fzf, `r` refresh, `ctrl+d` quit.
 
 ## Note format
 
-Frontmatter fields: `title`, `status` (`open`/`done`/`cancel`), `priority`, `tags`, `depends`
-(subtasks).
+Frontmatter fields:
+    - `title`, 
+    - `status` (`open`/`done`/`cancel`),
+    - `priority`,
+    - `tags`,
+    - `depends` (subtasks).
 
 # References
 
