@@ -82,6 +82,8 @@ class TaskApp(App):
                 yield Static(id="todo")
                 yield Static(id="done-title", classes="section")
                 yield Static(id="done")
+                yield Static(id="cancel-title", classes="section")
+                yield Static(id="cancel")
 
     def on_mount(self) -> None:
         self._seen = self._fingerprint()
@@ -136,11 +138,15 @@ class TaskApp(App):
     def action_refresh_tasks(self) -> None:
         today = date.today()
         tasks = load_tasks()
-        todo, done = (split_today if self.only_today else split_open)(tasks, today)
+        todo, done, cancelled = (split_today if self.only_today else split_open)(tasks, today)
         rows = build_rows(tasks, todo)
-        # fzf lists tasks in the same order as the screen: open, then finished.
+        # fzf lists tasks in the same order as the screen: open, finished, cancelled.
         open_rows = [r for _, g in group_rows(rows) for r in g] if self.group == "tag" else rows
-        self._pick_rows = open_rows + [Row(t, 0, "", 0, 0) for t in done]
+        self._pick_rows = (
+            open_rows
+            + [Row(t, 0, "", 0, 0) for t in done]
+            + [Row(t, 0, "", 0, 0) for t in cancelled]
+        )
         self.query_one("#todo", Static).update(
             self._render_todo(rows, today) or "[dim]nothing left, nice[/]"
         )
@@ -151,3 +157,9 @@ class TaskApp(App):
         )
         self.query_one("#done-title").display = bool(done)
         self.query_one("#done").display = bool(done)
+        self.query_one("#cancel-title", Static).update("Cancelled:")
+        self.query_one("#cancel", Static).update(
+            "\n".join(f"[dim] C {escape(t.title)}[/]" for t in cancelled)
+        )
+        self.query_one("#cancel-title").display = bool(cancelled)
+        self.query_one("#cancel").display = bool(cancelled)

@@ -80,7 +80,7 @@ def build_rows(all_tasks: list[Task], todo: list[Task]) -> list[Row]:
         prefix = "" if depth == 0 else lead + ("└─ " if is_last else "├─ ")
         all_deps = deps[t.path]
         rows.append(
-            Row(t, depth, prefix, sum(d.is_done for d in all_deps), len(all_deps))
+            Row(t, depth, prefix, sum(d.is_closed for d in all_deps), len(all_deps))
         )
         kids = [k for k in visible_children(t) if k.path not in stack]  # cycle guard
         child_lead = "" if depth == 0 else lead + ("   " if is_last else "│  ")

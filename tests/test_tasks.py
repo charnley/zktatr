@@ -17,7 +17,7 @@ def test_open_shows_every_open_task_sorted_by_priority():
         task(title="nodue", priority=90),
         task(title="done", status="done", done="2026-11-01"),
     ]
-    todo, _ = split_open(ts, TODAY)
+    todo, *_ = split_open(ts, TODAY)
     assert [t.title for t in todo] == ["nodue", "late", "future"]
 
 
@@ -28,7 +28,7 @@ def test_today_is_due_today_and_overdue_same_order_as_open():
         task(title="now", due="2026-11-11", priority=80),
         task(title="nodue", priority=90),
     ]
-    todo, _ = split_today(ts, TODAY)
+    todo, *_ = split_today(ts, TODAY)
     assert [t.title for t in todo] == ["now", "late"]  # priority, not overdue-first
 
 
@@ -38,8 +38,8 @@ def test_done_today_only():
         task(title="b", status="done", done="2026-11-10"),
     ]
     for split in (split_open, split_today):
-        todo, done = split(ts, TODAY)
-        assert not todo and [t.title for t in done] == ["a"]
+        todo, done, cancelled = split(ts, TODAY)
+        assert not todo and not cancelled and [t.title for t in done] == ["a"]
 
 
 def test_messy_frontmatter():
@@ -56,7 +56,7 @@ def node(stem, **kw) -> Task:
 
 
 def shape(tasks, today=TODAY, split=split_open):
-    todo, _ = split(tasks, today)
+    todo, *_ = split(tasks, today)
     return [(r.task.title, r.depth) for r in build_rows(tasks, todo)]
 
 
@@ -72,7 +72,7 @@ def test_done_subtask_hidden_but_counted():
     a = node("2026-11-11-aaaaaaaa", title="A", depends=["bbbbbbbb", "cccccccc"])
     b = node("2026-11-11-bbbbbbbb", title="B", status="done", done="2026-11-01")
     c = node("2026-11-11-cccccccc", title="C")
-    todo, _ = split_open([a, b, c], TODAY)
+    todo, *_ = split_open([a, b, c], TODAY)
     rows = build_rows([a, b, c], todo)
     assert [(r.task.title, r.depth) for r in rows] == [("A", 0), ("C", 1)]
     assert (rows[0].done_deps, rows[0].total_deps) == (1, 2)
@@ -109,7 +109,7 @@ def test_group_by_tag_set_children_follow_parent():
     d = node("2026-11-11-dddddddd", title="D")
     e = node("2026-11-11-eeeeeeee", title="E", tags=["w"])
     tasks = [a, b, c, d, e]
-    todo, _ = split_open(tasks, TODAY)
+    todo, *_ = split_open(tasks, TODAY)
     groups = group_rows(build_rows(tasks, todo))
     assert [(k, [r.task.title for r in rows]) for k, rows in groups] == [
         ("x y", ["A", "B"]),
@@ -125,7 +125,7 @@ from zktatr import pick as pk
 def test_fzf_input_is_path_then_plain_text():
     a = node("2026-11-11-aaaaaaaa", title="A", tags=["x"], due="2026-11-09", depends=["bbbbbbbb"])
     b = node("2026-11-11-bbbbbbbb", title="B")
-    todo, _ = split_open([a, b], TODAY)
+    todo, *_ = split_open([a, b], TODAY)
     lines = pk.fzf_input(build_rows([a, b], todo), TODAY).splitlines()
     assert lines[0] == "tasks/2026-11-11-aaaaaaaa.md\t50 A 0/1 ! #x"
     assert lines[1].startswith("tasks/2026-11-11-bbbbbbbb.md\t50 └─ B")
@@ -147,8 +147,8 @@ from zktatr.models import local_date
 def test_done_and_edited_today_counts_even_without_done_field():
     mod = datetime.now().astimezone().isoformat(sep=" ")
     t = Task.from_note(Note(path="tasks/x.md", title="t", meta={"status": "done"}, modified=mod))
-    todo, done = split_open([t], date.today())
-    assert not todo and done == [t]
+    todo, done, cancelled = split_open([t], date.today())
+    assert not todo and not cancelled and done == [t]
 
 
 def test_open_task_edited_today_is_not_done_today():
@@ -202,3 +202,42 @@ def test_fzf_input_includes_finished_with_marker():
     rows = build_rows([a], [a]) + [Row(d, 0, "", 0, 0)]
     lines = pk.fzf_input(rows, TODAY).splitlines()
     assert lines[1] == "tasks/2026-11-11-dddddddd.md\tX D #x"
+
+
+def test_cancel_leaves_open_and_shows_when_cancelled_today():
+    ts = [
+        task(title="still", due="2026-11-11"),
+        task(title="gone", status="cancel", done="2026-11-11"),
+        task(title="old", status="cancel", done="2026-11-10"),
+        task(title="finished", status="done", done="2026-11-11"),
+    ]
+    for split in (split_open, split_today):
+        todo, done, cancelled = split(ts, TODAY)
+        assert [t.title for t in todo] == ["still"]
+        assert [t.title for t in done] == ["finished"]
+        assert [t.title for t in cancelled] == ["gone"]
+
+
+def test_cancel_edited_today_counts_even_without_done_field():
+    mod = datetime.now().astimezone().isoformat(sep=" ")
+    t = Task.from_note(Note(path="tasks/x.md", title="t", meta={"status": "cancel"}, modified=mod))
+    todo, done, cancelled = split_open([t], date.today())
+    assert not todo and not done and cancelled == [t]
+
+
+def test_cancelled_subtask_hidden_but_counted():
+    a = node("2026-11-11-aaaaaaaa", title="A", depends=["bbbbbbbb", "cccccccc"])
+    b = node("2026-11-11-bbbbbbbb", title="B", status="cancel", done="2026-11-01")
+    c = node("2026-11-11-cccccccc", title="C")
+    todo, *_ = split_open([a, b, c], TODAY)
+    rows = build_rows([a, b, c], todo)
+    assert [(r.task.title, r.depth) for r in rows] == [("A", 0), ("C", 1)]
+    assert (rows[0].done_deps, rows[0].total_deps) == (1, 2)
+
+
+def test_fzf_input_includes_cancelled_with_marker():
+    a = node("2026-11-11-aaaaaaaa", title="A")
+    c = node("2026-11-11-cccccccc", title="Skip", status="cancel", tags=["x"])
+    rows = build_rows([a], [a]) + [Row(c, 0, "", 0, 0)]
+    lines = pk.fzf_input(rows, TODAY).splitlines()
+    assert lines[1] == "tasks/2026-11-11-cccccccc.md\tC Skip #x"

@@ -110,7 +110,7 @@ def test_tasks_get_distinct_files_and_load_in_the_app(notebook):
     assert a != b
     from zktatr.db import tasks_open
 
-    todo, _ = tasks_open()
+    todo, *_ = tasks_open()
     assert sorted(t.title for t in todo) == ["one", "two"]
 
 
@@ -192,7 +192,7 @@ def test_priority_written_only_when_given(notebook):
     assert "priority: 100\n" in urgent and "tags: [x]" in urgent
     from zktatr.db import tasks_open
 
-    todo, _ = tasks_open()
+    todo, *_ = tasks_open()
     assert {t.title: t.priority for t in todo} == {"plain": 50, "urgent": 100}
 
 
@@ -274,7 +274,7 @@ def test_link_is_written_quoted_and_loaded(notebook):
     create_task("no link")
     from zktatr.db import tasks_open
 
-    todo, _ = tasks_open()
+    todo, *_ = tasks_open()
     assert {t.title: t.link for t in todo} == {"with link": url, "no link": None}
 
 

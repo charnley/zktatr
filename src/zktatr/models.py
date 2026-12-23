@@ -125,10 +125,26 @@ class Task(BaseModel):
             depends=m.get("depends"),
         )
 
+    def closed_on(self, day: date) -> bool:
+        """Closed, and either marked done on `day` or last edited on `day`."""
+        return self.is_closed and day in (self.done, self.modified)
+
     def finished_on(self, day: date) -> bool:
         """Done, and either marked done on `day` or last edited on `day`."""
-        return self.is_done and day in (self.done, self.modified)
+        return self.is_done and self.closed_on(day)
+
+    def cancelled_on(self, day: date) -> bool:
+        """Cancelled, and either marked done on `day` or last edited on `day`."""
+        return self.is_cancel and self.closed_on(day)
 
     @property
     def is_done(self) -> bool:
         return self.status == "done"
+
+    @property
+    def is_cancel(self) -> bool:
+        return self.status == "cancel"
+
+    @property
+    def is_closed(self) -> bool:
+        return self.is_done or self.is_cancel
